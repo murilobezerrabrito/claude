@@ -396,16 +396,20 @@ export interface ClientAccess {
   clients: {
     user_id: string
     email: string
-    invited_at: string
+    /** Quando o login (ou a última senha provisória) foi criado. */
+    created_at: string
+    /** Validade da senha provisória, enquanto o cliente não a troca. */
+    temp_expires_at: string | null
     last_sign_in_at: string | null
-    /** Ativo depois de cadastrar o app autenticador; pendente antes disso. */
-    state: 'ativo' | 'pendente'
+    /** Senha provisória (ainda não trocou), pendente (trocou e não cadastrou o autenticador) ou ativo. */
+    state: 'senha_provisoria' | 'pendente' | 'ativo'
   }[]
 }
 
-/** Resposta da função `client-invite` (o link vai só para o e-mail do cliente). */
-export interface ClientInviteResult {
+/** Resposta da função `client-login` (D-076): a senha provisória volta só aqui, para quem criou passar ao cliente. */
+export interface ClientLoginResult {
   email: string
-  envio: 'novo' | 'reenvio'
-  situacao: 'ativo' | 'pendente'
+  criacao: 'novo' | 'nova_senha'
+  senha_provisoria: string
+  validade: string
 }
