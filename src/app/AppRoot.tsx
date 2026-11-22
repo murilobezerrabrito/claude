@@ -1,6 +1,6 @@
 // Moldura do app dos clientes AI (SPEC, "Canal 2"): celular primeiro (375 px), temas claro e escuro, marca da Aware e o
 // intermediário do cadastro (o app é material do assessor, D-071), navegação embaixo e as sete telas. Em /app, a entrada
-// do cliente (convite, senha e autenticador) e o mês fechado da própria família, do banco; em /app/exemplo, os números
+// do cliente (login criado pelo assessor, senha e autenticador) e o mês fechado da própria família, do banco; em /app/exemplo, os números
 // fictícios da Família Andrade, sem login.
 
 import { CalendarRange, History, Home, Info, LogOut, Moon, SlidersHorizontal, Sun, SunMoon, Wallet } from 'lucide-react'
@@ -65,7 +65,7 @@ function ExampleApp({ theme }: { theme: Theme }) {
   return <Screens basename={EXAMPLE_BASE} state={state} theme={theme} actions={example} onSignOut={() => window.location.assign('/app')} />
 }
 
-/** O cliente: entra (convite, senha e autenticador) e vê o mês fechado da própria família. */
+/** O cliente: entra (login criado pelo assessor, troca da senha provisória e autenticador) e vê o mês fechado da própria família. */
 function ClientApp({ theme }: { theme: Theme }) {
   const auth = useClientAuth()
   if (auth.stage.kind !== 'pronto') return <Entrar auth={auth} />

@@ -1,6 +1,6 @@
-// Entrar (SPEC, "1. Entrar"): sem cadastro aberto; o acesso vem do convite do assessor, só por e-mail. No primeiro
-// acesso (link do e-mail), o cliente cria a senha e cadastra o app autenticador; depois, e-mail, senha e o código do
-// autenticador. Celular primeiro, nos dois temas.
+// Entrar (SPEC, "1. Entrar"; D-076): sem cadastro aberto; o assessor cria o login e passa ao cliente o e-mail e a senha
+// provisória. No primeiro acesso, o cliente troca a senha e cadastra o app autenticador; depois, e-mail, senha e o
+// código do autenticador. Celular primeiro, nos dois temas.
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Alert } from '../../ui/alert.tsx'
@@ -59,17 +59,6 @@ export function Entrar({ auth }: { auth: ClientAuth }) {
       </Shell>
     )
   }
-  if (stage.kind === 'link_invalido') {
-    return (
-      <Shell>
-        <h1 className="font-serif text-xl font-semibold">Link inválido</h1>
-        <Alert tone="error">{stage.message}</Alert>
-        <Button variant="outline" onClick={() => window.location.assign('/app')}>
-          Ir para a entrada
-        </Button>
-      </Shell>
-    )
-  }
   if (stage.kind === 'sem_acesso') {
     return (
       <Shell>
@@ -88,7 +77,7 @@ export function Entrar({ auth }: { auth: ClientAuth }) {
       <Shell>
         <form onSubmit={submit(() => auth.createPassword(password, confirm))} className="flex flex-col gap-4">
           <h1 className="font-serif text-xl font-semibold">Crie a sua senha</h1>
-          <p className="text-sm text-muted-foreground">Primeiro acesso de {stage.email}.</p>
+          <p className="text-sm text-muted-foreground">Primeiro acesso de {stage.email}: troque a senha provisória que o seu assessor passou por uma senha só sua.</p>
           <div className="flex flex-col gap-2">
             <Label htmlFor="nova-senha">Senha nova</Label>
             <Input id="nova-senha" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
@@ -161,7 +150,9 @@ export function Entrar({ auth }: { auth: ClientAuth }) {
         <Button type="submit" size="lg" disabled={busy}>
           Entrar
         </Button>
-        <p className="text-xs text-muted-foreground">O acesso vem do convite do seu assessor, por e-mail. Não há cadastro aberto.</p>
+        <p className="text-xs text-muted-foreground">
+          O seu assessor cria o seu acesso e passa o e-mail e a senha provisória. No primeiro acesso, você cria a sua senha. Não há cadastro aberto.
+        </p>
       </form>
     </Shell>
   )

@@ -1,7 +1,8 @@
-// Entrada do cliente AI (SPEC, "1. Entrar"; D-071 e D-074): sem cadastro aberto. O primeiro acesso vem do link do
-// convite (ou do link de criar senha), que chega só no e-mail do cliente e abre esta tela com uma sessão do Auth: o
-// cliente cria a senha e cadastra o app autenticador. Depois, e-mail, senha e o código do autenticador a cada entrada.
-// Sem o segundo fator o banco não libera nada (D-042); a sessão dura 30 minutos e fica no sessionStorage.
+// Entrada do cliente AI (SPEC, "1. Entrar"; D-076): sem cadastro aberto. O responsável cria o login no console e passa
+// ao cliente o e-mail e a senha provisória (vale 72 horas). No primeiro acesso, o cliente troca a senha (o banco confere
+// que ela mudou) e cadastra o app autenticador; depois, e-mail, senha e o código do autenticador a cada entrada. Sem o
+// segundo fator, e enquanto a senha for a provisória, o banco não libera nada (D-042); a sessão dura 30 minutos e fica
+// no sessionStorage.
 
 import type { User } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,7 +11,6 @@ import { supabase } from '../../lib/supabase.ts'
 
 export type ClientAuthStage =
   | { kind: 'carregando' }
-  | { kind: 'link_invalido'; message: string }
   | { kind: 'criar_senha'; email: string }
   | { kind: 'entrar'; notice?: string }
   | { kind: 'cadastrar_fator'; factorId: string; qrCode: string; secret: string }
@@ -28,63 +28,7 @@ export function passwordIssue(password: string, confirm: string): string | null 
   return null
 }
 
-/** O que o link do e-mail traz depois do # (sessão do convite ou do link de criar senha, ou o erro do Auth). */
-export function readAuthLink(hash: string):
-  | { kind: 'sessao'; accessToken: string; refreshToken: string }
-  | { kind: 'erro'; message: string }
-  | null {
-  const p = new URLSearchParams(hash.replace(/^#/, ''))
-  if (p.get('error') || p.get('error_code')) {
-    return {
-      kind: 'erro',
-      message:
-        p.get('error_code') === 'otp_expired'
-          ? 'Este link venceu ou já foi usado. Peça um novo convite ao seu assessor.'
-          : 'Não foi possível abrir este link. Peça um novo convite ao seu assessor.',
-    }
-  }
-  const accessToken = p.get('access_token')
-  const refreshToken = p.get('refresh_token')
-  const type = p.get('type')
-  if (accessToken && refreshToken && (type === 'invite' || type === 'recovery')) return { kind: 'sessao', accessToken, refreshToken }
-  return null
-}
-
-/**
- * Marca de "falta criar a senha" na aba: quem entrou pelo link do e-mail só segue para o autenticador depois de criar a
- * senha, mesmo que recarregue a página (o link já saiu do endereço, mas a sessão dele fica no sessionStorage).
- */
-const MUST_SET_PASSWORD = 'aware.app.criar_senha'
-function mustSetPassword(value?: boolean): boolean {
-  try {
-    if (value === true) window.sessionStorage.setItem(MUST_SET_PASSWORD, '1')
-    else if (value === false) window.sessionStorage.removeItem(MUST_SET_PASSWORD)
-    return window.sessionStorage.getItem(MUST_SET_PASSWORD) === '1'
-  } catch {
-    return false
-  }
-}
-
-/**
- * Lê o link do e-mail uma vez por carregamento da página (o React pode montar a tela duas vezes): tira o # do endereço,
- * entra com a sessão do link e devolve a etapa de criar senha (ou o erro do link); sem link, null.
- */
-let linkStart: Promise<ClientAuthStage | null> | null = null
-function startFromLink(): Promise<ClientAuthStage | null> {
-  if (!linkStart) {
-    const link = readAuthLink(window.location.hash)
-    if (link) window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    linkStart = (async () => {
-      if (!link) return null
-      if (link.kind === 'erro') return { kind: 'link_invalido', message: link.message }
-      const { data, error } = await supabase.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken })
-      if (error || !data.user) throw error ?? new Error('Link sem usuário.')
-      mustSetPassword(true)
-      return { kind: 'criar_senha', email: data.user.email ?? '' }
-    })()
-  }
-  return linkStart
-}
+const EXPIRED = 'A senha provisória venceu. Peça uma nova ao seu assessor.'
 
 /** O QR code do Supabase vem como SVG; vira endereço de imagem. */
 const qrSource = (qr: string) => (qr.startsWith('data:') ? qr : `data:image/svg+xml;utf8,${encodeURIComponent(qr)}`)
@@ -96,8 +40,24 @@ export function useClientAuth() {
   const signingOut = useRef(false)
   const signedIn = useRef(false)
 
-  /** Depois da senha (ou ao abrir com sessão): cadastra ou confere o segundo fator e confere o papel de cliente. */
+  /**
+   * Depois da senha (ou ao abrir com sessão): a senha provisória pede a troca primeiro (vencida, a sessão sai); depois,
+   * cadastra ou confere o segundo fator e confere o papel de cliente.
+   */
   const resolve = useCallback(async () => {
+    const { data: login, error: loginError } = await supabase.rpc('client_login_state')
+    if (loginError) throw loginError
+    const state = login as { must_change_password: boolean; expired: boolean }
+    if (state.expired) {
+      signingOut.current = true
+      await supabase.auth.signOut()
+      throw new Error(EXPIRED)
+    }
+    if (state.must_change_password) {
+      const { data } = await supabase.auth.getUser()
+      setStage({ kind: 'criar_senha', email: data.user?.email ?? '' })
+      return
+    }
     const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
     if (aal.error) throw aal.error
     if (aal.data.currentLevel === 'aal2') {
@@ -143,29 +103,23 @@ export function useClientAuth() {
 
   useEffect(() => {
     let cancelled = false
-    const start = async () => {
-      const fromLink = await startFromLink()
-      if (cancelled) return
-      if (fromLink) {
-        setStage(fromLink)
-        return
-      }
-      const { data } = await supabase.auth.getSession()
-      if (cancelled) return
-      if (data.session && mustSetPassword()) setStage({ kind: 'criar_senha', email: data.session.user.email ?? '' })
-      else if (data.session) await resolve()
-      else setStage({ kind: 'entrar' })
-    }
-    start().catch((e: unknown) => {
-      if (cancelled) return
-      setError(authMessage(e as { message?: string }))
-      setStage({ kind: 'entrar' })
-    })
+    // Ao abrir: com sessão guardada, segue de onde parou (troca da senha ou segundo fator); sem ela, para a senha.
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return
+        if (data.session) return resolve()
+        setStage({ kind: 'entrar' })
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return
+        setError(authMessage(e as { message?: string }))
+        setStage({ kind: 'entrar' })
+      })
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== 'SIGNED_OUT') return
-      // Fim da sessão (30 minutos) ou saída pelo botão.
+      // Fim da sessão (30 minutos), senha provisória vencida ou saída pelo botão.
       const notice = signingOut.current || !signedIn.current ? undefined : 'Sua sessão terminou. Entre de novo para continuar.'
-      mustSetPassword(false)
       signingOut.current = false
       signedIn.current = false
       setStage({ kind: 'entrar', notice })
@@ -189,7 +143,8 @@ export function useClientAuth() {
       if (issue) throw new Error(issue)
       const { error: e } = await supabase.auth.updateUser({ password })
       if (e) throw e
-      mustSetPassword(false)
+      const { error: changed } = await supabase.rpc('client_password_changed')
+      if (changed) throw changed
       await resolve()
     })
 
