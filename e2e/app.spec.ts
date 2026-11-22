@@ -1,6 +1,6 @@
 // App dos clientes AI no exemplo da Família Andrade (/app/exemplo, sem login): em 375 px, nos temas claro e escuro, sem
 // rolagem horizontal; as sete telas e o "E se?" (cenário pronto contra o plano oficial, comparação de cenários e gasto
-// sustentável), com o motor no Web Worker. A entrada de verdade (convite, senha e autenticador) está em cliente.spec.ts.
+// sustentável), com o motor no Web Worker. A entrada de verdade (login criado pelo assessor, senha e autenticador) está em cliente.spec.ts.
 
 import { expect, test, type Page } from '@playwright/test'
 

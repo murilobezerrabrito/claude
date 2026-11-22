@@ -1,7 +1,7 @@
-// Convite e entrada do cliente AI (Fase 3, etapa 3c; D-071 e D-074): o responsável convida pelo console, sem ver o link;
-// o e-mail chega só ao cliente (Mailpit, o servidor de e-mail do Supabase local); no celular, o cliente abre o link,
-// cria a senha (as regras valem), cadastra o app autenticador e entra; a família ainda sem mês fechado mostra o aviso;
-// sai e entra de novo com senha e código; o link não vale duas vezes; no console, o cliente aparece ativo. Com o mês
+// Login e entrada do cliente AI (Fase 3; D-076): o responsável cria o login pelo console e vê a senha provisória uma vez;
+// no celular, o cliente entra com ela, cria a própria senha (as regras valem; recarregar não pula a troca) e cadastra o
+// app autenticador; a família ainda sem mês fechado mostra o aviso; a senha provisória não serve mais; sai e entra de
+// novo com senha e código; no console, o cliente aparece ativo e pode receber uma senha provisória nova. Com o mês
 // fechado da Barbosa: um cenário salvo na conta (volta depois de recarregar) e uma sugestão enviada ao assessor.
 
 import { randomUUID } from 'node:crypto'
@@ -9,25 +9,7 @@ import { expect, test } from '@playwright/test'
 import { call, ensureUser, localStack, newPassword, totp } from '../scripts/localSupabase.ts'
 import { signInWithEnrollment } from './helpers.ts'
 
-const MAILPIT = 'http://127.0.0.1:54324'
-
-/** O link do último e-mail para o endereço (o convite), lido no Mailpit. */
-async function inviteLink(to: string): Promise<string> {
-  for (let i = 0; i < 30; i++) {
-    const found = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json()) as { messages: { ID: string }[] }
-    if (found.messages.length > 0) {
-      const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json()) as { Text: string; Subject: string }
-      expect(msg.Subject).toBe('Seu acesso ao app da AWARE Investments')
-      const link = /https?:\/\/\S+\/auth\/v1\/verify\?\S+?(?=\s|\)|$)/.exec(msg.Text)?.[0]
-      if (!link) throw new Error('E-mail do convite sem o link.')
-      return link
-    }
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  throw new Error(`O convite para ${to} não chegou ao Mailpit.`)
-}
-
-test('o responsável convida; o cliente cria a senha, cadastra o autenticador e entra no app', async ({ page, browser }) => {
+test('o responsável cria o login; o cliente troca a senha provisória, cadastra o autenticador e entra no app', async ({ page, browser }) => {
   const local = localStack()
   const tag = Date.now().toString(36).toLowerCase()
   const clientEmail = `e2e.cliente.${tag}@exemplo.invalid`
@@ -42,26 +24,28 @@ test('o responsável convida; o cliente cria a senha, cadastra o autenticador e 
     },
   })
 
-  // Console: o responsável convida; a tela não mostra o link.
+  // Console: o responsável cria o login e vê a senha provisória uma vez.
   await signInWithEnrollment(page, responsavel)
   await page.goto(`/familias/${household}`)
   const card = page.getByTestId('acesso-cliente')
-  await expect(card.getByText('O cliente ainda não foi convidado.')).toBeVisible()
+  await expect(card.getByText('O cliente ainda não tem login.')).toBeVisible()
   await card.getByLabel('E-mail do cliente').fill(clientEmail.toUpperCase())
-  await card.getByRole('button', { name: 'Enviar convite' }).click()
-  await expect(card.getByText(`Convite enviado para ${clientEmail}.`, { exact: false })).toBeVisible()
-  await expect(card.getByTestId('cliente').getByText('Convite pendente')).toBeVisible()
-  expect(await page.content()).not.toContain('/auth/v1/verify')
+  await card.getByRole('button', { name: 'Criar login' }).click()
+  await expect(card.getByTestId('login-criado')).toContainText(`Login criado para ${clientEmail}`)
+  const provisional = ((await card.getByTestId('senha-provisoria').textContent()) ?? '').trim()
+  expect(provisional).toMatch(/^\S{16}$/)
+  await expect(card.getByTestId('cliente').getByText('Senha provisória', { exact: true })).toBeVisible()
 
-  // O cliente, no celular: abre o link do e-mail e cria a senha.
-  const link = await inviteLink(clientEmail)
+  // O cliente, no celular: entra com a senha provisória e cria a própria.
   const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, locale: 'pt-BR' })
   const app = await phone.newPage()
-  await app.goto(link)
+  await app.goto('/app')
+  await app.getByLabel('E-mail').fill(clientEmail)
+  await app.getByLabel('Senha').fill(provisional)
+  await app.getByRole('button', { name: 'Entrar' }).click()
   await expect(app.getByRole('heading', { name: 'Crie a sua senha' })).toBeVisible()
-  await expect(app.getByText(`Primeiro acesso de ${clientEmail}.`)).toBeVisible()
-  expect(new URL(app.url()).hash).toBe('')
-  // Recarregar a página não pula a senha (a sessão do link fica na aba).
+  await expect(app.getByText(`Primeiro acesso de ${clientEmail}`, { exact: false })).toBeVisible()
+  // Recarregar a página não pula a troca (o banco sabe que a senha é provisória).
   await app.reload()
   await expect(app.getByRole('heading', { name: 'Crie a sua senha' })).toBeVisible()
   await app.getByLabel('Senha nova').fill('curta')
@@ -82,10 +66,12 @@ test('o responsável convida; o cliente cria a senha, cadastra o autenticador e 
   await expect(app.getByText('Assessoria de investimentos · Corretora do teste (fictícia)')).toBeVisible()
   expect(await app.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
 
-  // Sai e entra de novo: senha e código.
+  // A senha provisória não serve mais; a nova, com o código, sim.
   await app.getByRole('button', { name: 'Sair' }).first().click()
-  await expect(app.getByLabel('E-mail')).toBeVisible()
   await app.getByLabel('E-mail').fill(clientEmail)
+  await app.getByLabel('Senha').fill(provisional)
+  await app.getByRole('button', { name: 'Entrar' }).click()
+  await expect(app.getByText('E-mail ou senha incorretos.')).toBeVisible()
   await app.getByLabel('Senha').fill(password)
   await app.getByRole('button', { name: 'Entrar' }).click()
   await expect(app.getByRole('heading', { name: 'Código do app autenticador' })).toBeVisible()
@@ -94,17 +80,15 @@ test('o responsável convida; o cliente cria a senha, cadastra o autenticador e 
   await app.getByLabel('Código do app autenticador').fill(totp(secret))
   await app.getByRole('button', { name: 'Confirmar' }).click()
   await expect(app.getByTestId('sem-mes')).toBeVisible()
-
-  // O link do convite não vale duas vezes.
-  const again = await phone.newPage()
-  await again.goto(link)
-  await expect(again.getByRole('heading', { name: 'Link inválido' })).toBeVisible()
   await phone.close()
 
-  // No console, o cliente aparece ativo, e a família não recebe outro convite.
+  // No console, o cliente aparece ativo: a família não recebe outro login, mas ele pode receber uma senha provisória nova.
   await page.reload()
   await expect(card.getByTestId('cliente').getByText('Ativo', { exact: true })).toBeVisible()
-  await expect(card.getByRole('button', { name: 'Enviar convite' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Criar login' })).toHaveCount(0)
+  await card.getByRole('button', { name: 'Nova senha provisória' }).click()
+  await expect(card.getByTestId('login-criado')).toContainText(`Senha provisória nova para ${clientEmail}`)
+  expect(await page.content()).not.toContain(password)
 })
 
 test('com a conta: o mês fechado da família, um cenário salvo na conta e uma sugestão enviada ao assessor', async ({ browser }) => {
