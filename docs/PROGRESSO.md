@@ -6,9 +6,9 @@
 - **Fase 0 (fundação e motor, sem servidor): concluída** em 02/10/2026, no commit `b875e27` (último commit de código: `c1006e0`), com a integração contínua verde.
 - **Fase 1 (relatório de exemplo, sem servidor):** iniciada em 04/10/2026 e **concluída** em 05/10/2026: Murilo aprovou o PDF de out/2026, com as cores da AWARE (azul-escuro e branco), e confirmou em 06/10/2026 a aprovação do Alex.
 - **Fase 2 (ciclo mensal interno, com dados reais): em andamento** desde 05/10/2026. Etapa 1 (Supabase local, acesso por linha, segundo fator e pgTAP) concluída. Etapa 2 (importação, conferência, mapeamento de ativos e fechamento do mês) concluída em 06/10/2026, menos a leitura de XLSX, que espera a rede (D-056). Etapa 3 concluída em 30/10/2026: parte 3a (console com login, Mês e Mapeamento) aprovada por Murilo no ponto de parada A; parte 3b (rodada oficial em lote numa Edge Function e famílias com a chance) pronta em 10/10/2026, abaixo do limite do ponto de parada B (1,5 s por chamada) no servidor local; parte 3c (cadastro da família e editor do plano com versões) pronta em 10/10/2026; parte 3d (séries do Banco Central: função de busca, página Mercado e aviso de série atrasada) pronta em 30/10/2026, com respostas gravadas no formato do SGS (a chamada real espera a rede). Etapa 4 (relatórios no banco) concluída em 20/11/2026: o relatório de out/2026 da Andrade feito pelo fluxo do banco foi aprovado por Murilo no ponto de parada D, com os mesmos números do relatório da Fase 1.
-- **Fase 3 (app dos clientes AI): etapas 3a a 3e feitas** em 21/11/2026, no ambiente local, com o portão da fase cumprido aqui (tela inicial em 375 px e no tema escuro; "E se?" em até ~0,36 s com a CPU 6x mais lenta; teste de vazamento do papel cliente_ai; uso de ponta a ponta com contas fictícias). Faltam a confirmação de Murilo das decisões D-072 (aprovada) a D-075 e, como na Fase 2, o que depende da nuvem e de dados reais (D-071).
+- **Fase 3 (app dos clientes AI): etapas 3a a 3e feitas** em 21/11/2026, no ambiente local, com o portão da fase cumprido aqui (tela inicial em 375 px e no tema escuro; "E se?" em até ~0,36 s com a CPU 6x mais lenta; teste de vazamento do papel cliente_ai; uso de ponta a ponta com contas fictícias). Decisões D-072 a D-076 confirmadas por Murilo (a D-074, convite por e-mail, foi trocada pela D-076, login criado pelo responsável); falta, como na Fase 2, o que depende da nuvem e de dados reais (D-071).
 - **Branch:** `claude/bold-pascal-rd6kif`, hoje o branch principal do repositório (D-002, D-026, D-028 e D-045). Não há pull request aberto.
-- **Próximo passo:** Murilo confirma as decisões D-073 (o cliente lê só pela função auditada, o que substitui parte da D-054), D-074 (convite e entrada) e D-075 (cenários e sugestões na conta), além dos itens da D-070 que vieram da revisão de código. A Fase 4 (piloto) pede antes o projeto na nuvem, o teste de invasão independente e os textos aprovados pela compliance de verdade; nada disso começa sem a autorização de Murilo.
+- **Próximo passo:** Murilo confirmou em 22/11/2026 a D-073 e a D-075 e trocou o convite por e-mail pelo login criado pelo responsável (D-076, feita no mesmo dia). Seguem pendentes os itens da D-070 que vieram da revisão de código. A Fase 4 (piloto) pede antes o projeto na nuvem, o teste de invasão independente e os textos aprovados pela compliance de verdade; nada disso começa sem a autorização de Murilo.
 - **Pendente da Fase 2:** com as quatro etapas da Fase 2 feitas no ambiente local, o portão da fase pede o que só existe fora dele: o projeto na nuvem (região São Paulo, só com autorização de Murilo, e antes a escolha do plano do Supabase, D-042), uma família CADM real anonimizada importada, conferida e com relatório aprovado, os textos legais aprovados pela compliance de verdade e a rodada de todas as famílias CADM em menos de 20 minutos. Murilo também confirma os itens da D-070 que vieram da revisão de código. XLSX e a chamada real ao Banco Central esperam a rede (D-044, D-056; em 30/10/2026 o proxy do ambiente ainda recusava os dois endereços). O tempo por chamada da rodada e o agendamento diário das séries ficam para a etapa da nuvem.
 
 ### Comandos de teste
@@ -22,12 +22,12 @@ npm run test:engine   # só o motor
 npm run reference     # Família Andrade com 50.000 trajetórias contra reference/resultados_referencia.json (~6 a 12 s)
 npm run report:snapshot  # regrava src/data/relatorios/andrade-2026-10.json (relatório de exemplo, ~11 s)
 npm run report:pdf    # gera relatorios-pdf/andrade-2026-10.pdf (fora do git) a partir do snapshot
-npm run dev           # página local com a prévia do relatório, "Baixar PDF" e o modo apresentação; o app dos clientes AI em /app (entrada de verdade) e /app/exemplo (Andrade, sem login); os e-mails do Auth local no Mailpit (http://127.0.0.1:54324)
+npm run dev           # página local com a prévia do relatório, "Baixar PDF" e o modo apresentação; o app dos clientes AI em /app (entrada de verdade) e /app/exemplo (Andrade, sem login)
 npm run app:example   # regrava src/data/app/andrade-2026-10.json (o mês da Andrade como cliente AI, para o app sem banco)
 
 # Banco local (Fase 2; precisa do Docker ligado)
 npm run db:start      # Supabase local com as migrações e o seed fictício (nesta sessão na nuvem: SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io, D-044)
-npm run db:test       # testes pgTAP (678)
+npm run db:test       # testes pgTAP (689)
 npx supabase functions serve   # funções do servidor (official-run, market-sync e report), num terminal à parte, quando o db:start exclui o edge-runtime
 npm run db:import -- exemplo   # importação de exemplo de ponta a ponta, com login e segundo fator: setembro rodado e fechado, outubro rodado, a Andrade conferida contra src/report e o rascunho do relatório de out/2026 (com os três cenários) conferido contra o da Fase 1, e o app do cliente AI da Barbosa pelo banco (mês fechado montado no aparelho, "E se?" igual à rodada oficial, cenário salvo e sugestão confirmada)
 npm run db:import             # lista os comandos: previa, pl, conferir, fila, mapear, situacao, rodar, fechar
@@ -37,7 +37,7 @@ npm run db:market-cases  # regrava supabase/tests/14_paridade_mercado.test.sql a
 npm run market:sync   # busca as séries do Banco Central pela função market-sync, no Supabase local, como a gestão (precisa da rede)
 npm run market:check  # só testa a conexão com o SGS (/ultimos/3); nesta sessão na nuvem: NODE_USE_ENV_PROXY=1 npm run market:check
 npm run env:local     # grava .env.local com o Supabase local, para o console (npm run dev)
-npm run test:e2e      # console no navegador (Playwright): login com segundo fator, importação, conferência, mapeamento, rodada em lote, famílias com a chance (famílias e mês próprios, D-064), cadastro e versões do plano, séries do Banco Central (busca simulada, D-069) e o relatório do mês (rascunho, cenário, quatro olhos, PDF guardado, apresentação, banker e auditoria); o app dos clientes AI em 375 px nos dois temas, com o fluxo do "E se?"; a sugestão do cliente respondida pelo responsável no console; e o convite do cliente (console → e-mail no Mailpit → senha, autenticador e entrada no celular)
+npm run test:e2e      # console no navegador (Playwright): login com segundo fator, importação, conferência, mapeamento, rodada em lote, famílias com a chance (famílias e mês próprios, D-064), cadastro e versões do plano, séries do Banco Central (busca simulada, D-069) e o relatório do mês (rascunho, cenário, quatro olhos, PDF guardado, apresentação, banker e auditoria); o app dos clientes AI em 375 px nos dois temas, com o fluxo do "E se?"; a sugestão do cliente respondida pelo responsável no console; e o login do cliente criado pelo responsável (console → senha provisória → troca da senha, autenticador e entrada no celular)
 npm run db:reset      # refaz o banco local (migrações e seed)
 npm run db:seed       # regrava supabase/seed.sql a partir de src/data
 npm run db:stop
@@ -50,12 +50,23 @@ npm run db:stop
 | 0 | Fundação e motor, sem servidor | `fase-0-motor` | Testes 1 a 14 passando, `npm run reference` dentro das tolerâncias e `revisor-motor` sem divergências abertas | **Cumprido** (02/10/2026) |
 | 1 | Relatório de exemplo, sem servidor | `fase-1-relatorio-exemplo` | Testes do motor e `npm run reference` com os resultados novos; testes da ponte (hashes dos extremos e soma em trajetórias); `revisor-motor` sem divergências; PDF de out/2026 da Andrade aprovado por Murilo e Alex | **Cumprido** (05/10/2026); aprovação do Alex confirmada por Murilo em 06/10/2026 |
 | 2 | Ciclo mensal interno, com dados reais | `fase-2-ciclo-mensal` | pgTAP passando; família CADM real anonimizada importada, conferida e com relatório aprovado; textos do relatório aprovados por compliance; rodada de todas as famílias CADM em menos de 20 minutos | Em andamento (etapas 1 a 4 concluídas no ambiente local; o portão pede a nuvem e dados reais anonimizados; faltam o XLSX da etapa 2 e a chamada real ao SGS, que esperam a rede) |
-| 3 | App dos clientes AI | `fase-3-app-ai` | Tela inicial em 375 px e tema escuro; "E se?" em menos de 1 s num celular intermediário; vazamento do papel cliente_ai bloqueado; uso de ponta a ponta com contas fictícias | Cumprido no ambiente local (21/11/2026); falta a confirmação das D-073 a D-075 |
+| 3 | App dos clientes AI | `fase-3-app-ai` | Tela inicial em 375 px e tema escuro; "E se?" em menos de 1 s num celular intermediário; vazamento do papel cliente_ai bloqueado; uso de ponta a ponta com contas fictícias | Cumprido no ambiente local (21/11/2026; login do cliente refeito em 22/11/2026, D-076) |
 | 4 | Piloto e operação | `fase-4-piloto` | Dois fechamentos sem erro de conferência e retorno da gestão e dos clientes do piloto | Pendente |
 
 ## Fase 3: o que foi feito
 
 Plano aprovado em 20/11/2026 (D-071; escolhas da 3a na D-072): 3a telas com a Família Andrade, sem banco (ponto de parada E); 3b banco do cliente; 3c convite e entrada; 3d telas ligadas ao banco e ajustes do canal; 3e fechamento.
+
+### Login do cliente criado pelo responsável (22/11/2026, D-076)
+
+Murilo trocou o convite por e-mail (D-074) pelo login criado pelo responsável.
+- **Banco** (`20261122000100_login_cliente.sql`): saem `client_invite_check` e `record_client_invite`; entram `client_login_check`, `record_client_login` (só a chave do servidor), `client_login_state` e `client_password_changed`, e a tabela `app.client_logins` (marca de troca, validade de 72 horas e o hash da provisória, com acesso por linha e sem leitura pela API). Com a senha provisória, `client_month` e as demais funções do cliente recusam (`senha_provisoria`); a situação da conta passa a ter "senha provisória", "pendente" (falta o autenticador) e "ativo".
+- **Função** `client-login` (no lugar de `client-invite`): gera a senha provisória, cria a conta (ou troca a senha da conta do cliente da família) e devolve a senha só nesta resposta.
+- **Auth:** voltam os valores de antes do convite (sem os endereços de retorno do app, link de 1 hora, sem modelos de e-mail); a integração contínua deixa de subir o Mailpit. Os arquivos `supabase/templates/convite.html` e `criar-senha.html` ficaram sem uso.
+- **Console:** o cartão "Acesso do cliente" cria o login, mostra a senha provisória uma vez, gera uma senha provisória nova e tira o acesso.
+- **App:** entrada com e-mail e senha provisória, troca da senha (o banco confere; recarregar não pula), autenticador; sem leitura de link no endereço.
+- **Testes:** pgTAP `17_login_cliente.test.sql` (42, no lugar do `17_convite`); e2e `cliente.spec.ts` refeito (login criado no console, senha provisória, troca, autenticador, a provisória recusada depois da troca, cliente ativo e senha provisória nova).
+- **Contagens:** `npm test` 407; pgTAP 689; e2e 13.
 
 ### Etapa 3e: fechamento (21/11/2026)
 
