@@ -30,7 +30,7 @@ import { officialRun, type MonthPackage } from '../src/report/officialRun.ts'
 import { monthReturn } from '../src/report/performance.ts'
 import type { HouseholdMonths } from '../src/report/types.ts'
 import { buildClientView } from '../src/app/clientView.ts'
-import type { ClientMonthInputs, PlanRequest, SavedScenario } from '../src/app/types.ts'
+import type { ClientMonthInputs, ClientTerms, PlanRequest, SavedScenario } from '../src/app/types.ts'
 import { createWhatIf } from '../src/app/whatIf.ts'
 import { check, mapAsset, officialPl, overview, preview, queue, runMonth } from './importSteps.ts'
 import { LocalApi, localStack } from './localSupabase.ts'
@@ -138,6 +138,18 @@ async function exampleClient(api: Api) {
   if (footer?.draft && !footer.approved) {
     await api.rpc('compliance', 'approve_legal_text', { p_id: footer.draft.id })
     console.log(`  Texto legal aprovado pela compliance: rodape_app (versão ${footer.draft.version})`)
+  }
+  // Termos, política e e-mail mensal de exemplo (D-078): os campos [preencher: ...] viram "exemplo fictício" só aqui.
+  for (const t of texts.filter((x) => ['termos_uso', 'politica_privacidade', 'email_mensal'].includes(x.key) && x.draft && !x.approved)) {
+    const body = t.draft!.body.replace(/\[preencher: ([^\]]*)\]/g, '(exemplo fictício: $1)')
+    const saved = body === t.draft!.body ? t.draft! : await api.rpc<{ id: string; version: number }>('compliance', 'save_legal_text', { p_key: t.key, p_body: body })
+    await api.rpc('compliance', 'approve_legal_text', { p_id: saved.id })
+    console.log(`  Texto legal de exemplo aprovado pela compliance: ${t.key} (versão ${saved.version})`)
+  }
+  const terms = await api.rpc<ClientTerms>('cliente', 'client_terms')
+  if (terms.pending.length > 0) {
+    await api.rpc('cliente', 'accept_client_terms', { p_ids: terms.pending.map((p) => p.id) })
+    console.log(`  O cliente aceitou ${terms.pending.map((p) => `${p.key} (versão ${p.version})`).join(' e ')}.`)
   }
   const inputs = await api.rpc<ClientMonthInputs>('cliente', 'client_month')
   const view = buildClientView(inputs)

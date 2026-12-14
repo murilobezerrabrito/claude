@@ -108,6 +108,11 @@ export function ClientAccess({ household }: { household: string }) {
                 {c.temp_expires_at ? `Senha provisória até ${when(c.temp_expires_at)}` : `Login de ${when(c.created_at)}`} · último acesso:{' '}
                 {when(c.last_sign_in_at)}
               </span>
+              {c.state !== 'senha_provisoria' ? (
+                <span className="text-xs text-muted-foreground" data-testid="aceite-termos">
+                  {c.terms_accepted_at ? `Termos aceitos em ${when(c.terms_accepted_at)}` : 'Ainda não aceitou os termos em vigor'}
+                </span>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               <Badge tone={STATE[c.state].tone}>{STATE[c.state].label}</Badge>

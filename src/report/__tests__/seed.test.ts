@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildSeedSql, seedUuid } from '../../../scripts/dbSeed.ts'
-import { REPORT_FOOTER_TEMPLATE } from '../texts.ts'
+import { APP_FOOTER, BRIDGE_NOTE, FIRST_REPORT_NOTE, FULL_DISCLAIMER, REPORT_FOOTER_TEMPLATE, SUITABILITY_NOTICE } from '../texts.ts'
 
 const seed = readFileSync(new URL('../../../supabase/seed.sql', import.meta.url), 'utf8')
+const terms = readFileSync(new URL('../../../supabase/migrations/20261214000100_termos.sql', import.meta.url), 'utf8')
 
 describe('seed do banco local (supabase/seed.sql)', () => {
   it('está em dia com o gerador; se mudar src/data, rode npm run db:seed', () => {
@@ -29,7 +30,9 @@ describe('seed do banco local (supabase/seed.sql)', () => {
     expect(new Set(seeds).size).toBe(seeds.length)
   })
 
-  it('o rodapé do relatório vem dos textos do relatório (o mesmo do PDF)', () => {
-    expect(seed).toContain(REPORT_FOOTER_TEMPLATE.replace(/'/g, "''"))
+  it('os textos legais do SPEC nascem em rascunho na migração, iguais aos do relatório e do app (também na nuvem, sem o seed)', () => {
+    expect(seed).not.toMatch(/insert into public\.legal_texts/)
+    const texts = { REPORT_FOOTER_TEMPLATE, APP_FOOTER, BRIDGE_NOTE, FIRST_REPORT_NOTE, FULL_DISCLAIMER, SUITABILITY_NOTICE }
+    for (const [name, body] of Object.entries(texts)) expect(terms, name).toContain(`'${body.replace(/'/g, "''")}'`)
   })
 })

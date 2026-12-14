@@ -1,6 +1,6 @@
 // Login e entrada do cliente AI (Fase 3; D-076): o responsável cria o login pelo console e vê a senha provisória uma vez;
-// no celular, o cliente entra com ela, cria a própria senha (as regras valem; recarregar não pula a troca) e cadastra o
-// app autenticador; a família ainda sem mês fechado mostra o aviso; a senha provisória não serve mais; sai e entra de
+// no celular, o cliente entra com ela, cria a própria senha (as regras valem; recarregar não pula a troca), cadastra o
+// app autenticador e aceita os termos de uso e a política (D-078); a família ainda sem mês fechado mostra o aviso; a senha provisória não serve mais; sai e entra de
 // novo com senha e código; no console, o cliente aparece ativo e pode receber uma senha provisória nova. Com o mês
 // fechado da Barbosa: um cenário salvo na conta (volta depois de recarregar) e uma sugestão enviada ao assessor.
 
@@ -62,6 +62,15 @@ test('o responsável cria o login; o cliente troca a senha provisória, cadastra
   const secret = (await app.getByTestId('segredo-totp').textContent()) ?? ''
   await app.getByLabel('Código do app autenticador').fill(totp(secret))
   await app.getByRole('button', { name: 'Confirmar' }).click()
+
+  // Antes dos números, os termos de uso e a política de privacidade (aprovados no `db:import -- exemplo`, D-078).
+  await expect(app.getByRole('heading', { name: 'Termos de uso e privacidade' })).toBeVisible()
+  await expect(app.getByTestId('termo-termos_uso')).toContainText('Termos de uso do aplicativo AWARE Investments')
+  await expect(app.getByTestId('termo-politica_privacidade')).toContainText('Política de privacidade do aplicativo AWARE Investments')
+  const accept = app.getByRole('button', { name: 'Aceitar e continuar' })
+  await expect(accept).toBeDisabled()
+  await app.getByLabel('Li e aceito os termos de uso e a política de privacidade.').check()
+  await accept.click()
   await expect(app.getByTestId('sem-mes')).toContainText('Os números do seu primeiro mês ainda não saíram.')
   await expect(app.getByText('Assessoria de investimentos · Corretora do teste (fictícia)')).toBeVisible()
   expect(await app.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
@@ -79,13 +88,16 @@ test('o responsável cria o login; o cliente troca a senha provisória, cadastra
   await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 500))
   await app.getByLabel('Código do app autenticador').fill(totp(secret))
   await app.getByRole('button', { name: 'Confirmar' }).click()
+  // Os termos já aceitos não voltam.
   await expect(app.getByTestId('sem-mes')).toBeVisible()
+  await expect(app.getByRole('heading', { name: 'Termos de uso e privacidade' })).toHaveCount(0)
   await phone.close()
 
   // No console, o cliente aparece ativo: a família não recebe outro login, mas ele pode receber uma senha provisória nova.
   await page.reload()
   await expect(card.getByTestId('cliente').getByText('Ativo', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Criar login' })).toHaveCount(0)
+  await expect(card.getByTestId('aceite-termos')).toContainText('Termos aceitos em')
   await card.getByRole('button', { name: 'Nova senha provisória' }).click()
   await expect(card.getByTestId('login-criado')).toContainText(`Senha provisória nova para ${clientEmail}`)
   expect(await page.content()).not.toContain(password)
@@ -106,6 +118,13 @@ test('com a conta: o mês fechado da família, um cenário salvo na conta e uma 
   const secret = (await app.getByTestId('segredo-totp').textContent()) ?? ''
   await app.getByLabel('Código do app autenticador').fill(totp(secret))
   await app.getByRole('button', { name: 'Confirmar' }).click()
+  // A conta fica de uma execução para outra: os termos aparecem só se ainda não foram aceitos.
+  const terms = app.getByRole('button', { name: 'Aceitar e continuar' })
+  await expect(terms.or(app.getByTestId('probabilidade'))).toBeVisible()
+  if (await terms.isVisible()) {
+    await app.getByRole('checkbox').check()
+    await terms.click()
+  }
 
   // Visão geral do mês fechado (setembro), sem a marca de exemplo.
   await expect(app.getByTestId('probabilidade')).toBeVisible()
@@ -132,6 +151,11 @@ test('com a conta: o mês fechado da família, um cenário salvo na conta e uma 
   await expect(app.getByTestId('meus-cenarios')).toHaveCount(0)
 
   // Plano: a sugestão vai para o assessor e aparece esperando a resposta.
+  // Como calculamos: os termos aceitos ficam para reler.
+  await app.getByRole('link', { name: 'Como calculamos' }).click()
+  await expect(app.getByTestId('como-termos_uso')).toBeVisible()
+  await expect(app.getByTestId('como-politica_privacidade')).toBeVisible()
+
   await app.getByRole('navigation', { name: 'Seções do app' }).getByRole('link', { name: 'Plano' }).click()
   await app.getByRole('button', { name: 'Sugerir uma mudança' }).click()
   const text = `A viagem de 2027 foi cancelada (e2e ${Date.now()}).`

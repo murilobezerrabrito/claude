@@ -186,6 +186,9 @@ export const LEGAL_TEXT_LABELS: Record<string, string> = {
   aviso_completo: 'Aviso completo (relatório e app)',
   rodape_app: 'Rodapé do app',
   perfil_acima_suitability: 'Aviso de perfil acima da suitability',
+  termos_uso: 'Termos de uso (app)',
+  politica_privacidade: 'Política de privacidade (app)',
+  email_mensal: 'E-mail mensal ao cliente do app',
 }
 
 const AUDIT_ACTIONS: Record<string, string> = {
@@ -209,6 +212,7 @@ const AUDIT_ACTIONS: Record<string, string> = {
   ler_auditoria: 'Consultou a auditoria',
   ler_entradas_da_rodada: 'Leu as entradas da rodada',
   ler_entradas_do_relatorio: 'Leu as entradas do relatório',
+  cliente_aceitou_termos: 'Cliente aceitou os termos de uso e a política de privacidade',
   ler_familia: 'Abriu a família',
   ler_plano: 'Leu o plano',
   ler_relatorio: 'Abriu o relatório',

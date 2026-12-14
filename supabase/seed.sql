@@ -112,14 +112,6 @@ insert into public.plan_versions (id, household_id, version, snapshot, base_mont
 -- Clientes AI e as suas famílias
 insert into public.user_roles (id, user_id, household_id, role) values ('ed93ec58-5493-4d9c-8331-c40192143e0f', 'a497d0a0-d994-4950-8804-c32115372812', '3c1a6b77-21e8-4f32-8e38-ee0e8ead217f', 'cliente_ai');
 
--- Textos legais do SPEC, em rascunho até a compliance aprovar
-insert into public.legal_texts (id, key, version, body, status) values ('e4026fa1-a284-43b7-80b3-ae943b907365', 'rodape_relatorio', 1, 'Relatório de acompanhamento do plano, preparado pela gestão da Aware Investments com as posições de [mês] e as premissas [versão]. Simulação ilustrativa; não é promessa de rentabilidade nem recomendação de investimento.', 'rascunho');
-insert into public.legal_texts (id, key, version, body, status) values ('7816e8df-f114-4ed0-8bf5-2a5398994e81', 'rodape_app', 1, 'Simulação com base na sua carteira atual. Não é recomendação de investimento; para decisões, fale com seu assessor.', 'rascunho');
-insert into public.legal_texts (id, key, version, body, status) values ('9915dcde-e4b9-403b-8ad5-69149d4bfccc', 'nota_ponte', 1, 'A variação foi separada trocando um fator de cada vez. A ordem dos fatores muda a divisão entre eles, não o total.', 'rascunho');
-insert into public.legal_texts (id, key, version, body, status) values ('176401d5-a2ca-454a-842c-06b7838a6fb8', 'primeiro_relatorio', 1, 'Este é o primeiro mês do acompanhamento. A partir do próximo, mostramos o que mudou de um mês para o outro.', 'rascunho');
-insert into public.legal_texts (id, key, version, body, status) values ('0e237a70-8156-4e69-8a75-bc6d9c0c06f1', 'aviso_completo', 1, 'As projeções deste relatório e deste aplicativo são simulações estatísticas. Elas usam premissas de retorno, risco e correlação definidas pelo comitê de investimentos da Aware Investments e as informações do seu plano. Não garantem resultados futuros, não constituem recomendação de investimento e não substituem a análise da gestão ou do seu assessor. Rentabilidade obtida no passado não representa garantia de rentabilidade futura. Os valores estão em reais de hoje, corrigidos pela inflação. Quando as premissas ou o seu plano mudam, os resultados mudam junto.', 'rascunho');
-insert into public.legal_texts (id, key, version, body, status) values ('680e04bd-5a77-4775-8a94-53c80c7574e6', 'perfil_acima_suitability', 1, 'Este perfil está acima do perfil de investidor do cliente. Use apenas como ilustração.', 'rascunho');
-
 -- Séries de mercado fictícias para a importação de exemplo (a rotina do Banco Central vem na etapa 3)
 insert into public.market_series (series_code, date, value, source) values ('dolar', '2026-09-30', 5, 'ficticio');
 insert into public.market_series (series_code, date, value, source) values ('dolar', '2026-10-30', 5.04, 'ficticio');

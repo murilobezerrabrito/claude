@@ -16,7 +16,10 @@ import { ConfirmDialog } from '../../ui/dialog.tsx'
 import { Textarea } from '../../ui/input.tsx'
 
 const TEXT_MIN = 10
-const TEXT_MAX = 3000
+/** Termos de uso e política de privacidade têm até 12.000 caracteres; os outros textos, até 3.000 (D-078). */
+const textMax = (key: string) => (key === 'termos_uso' || key === 'politica_privacidade' ? 12000 : 3000)
+/** Campos que o texto precisa ter, trocados na hora de usar. */
+const REQUIRED_FIELDS: Record<string, string[]> = { rodape_relatorio: ['[mês]', '[versão]'], email_mensal: ['[mês]', '[link]'] }
 
 /** Os textos do relatório primeiro; dentro de cada grupo, pelo nome. */
 function byReportFirst(a: LegalTextRow, b: LegalTextRow): number {
@@ -89,8 +92,11 @@ function LegalTextCard(props: { text: LegalTextRow; canEdit: boolean; busy: bool
   const [editing, setEditing] = useState(Boolean(t.draft) || !t.approved)
   const current = t.draft?.body ?? t.approved?.body ?? ''
   const length = body.trim().length
-  const footerFields = t.key === 'rodape_relatorio'
-  const fieldsOk = !footerFields || (body.includes('[mês]') && body.includes('[versão]'))
+  const TEXT_MAX = textMax(t.key)
+  const fields = REQUIRED_FIELDS[t.key] ?? []
+  const fieldsOk = fields.every((f) => body.includes(f))
+  // Os rascunhos trazem campos [preencher: ...] para a compliance e o jurídico completarem; o banco não aprova com eles.
+  const incomplete = (t.draft?.body ?? '').includes('[preencher')
   const canSave = canEdit && body.trim() !== current.trim() && body.trim() !== (t.approved?.body ?? '').trim() && length >= TEXT_MIN && length <= TEXT_MAX && fieldsOk
 
   return (
@@ -106,7 +112,8 @@ function LegalTextCard(props: { text: LegalTextRow; canEdit: boolean; busy: bool
           {t.approved
             ? `Versão ${t.approved.version} aprovada ${byWhom(t.approved.approved_by_email, t.approved.approved_at)}.`
             : 'Ainda sem versão aprovada.'}
-          {footerFields ? ' Os campos [mês] e [versão] são trocados pelo mês das posições e pela versão das premissas.' : ''}
+          {t.key === 'rodape_relatorio' ? ' Os campos [mês] e [versão] são trocados pelo mês das posições e pela versão das premissas.' : ''}
+          {t.key === 'email_mensal' ? ' Os campos [mês] e [link] são trocados pelo mês dos números e pelo endereço do app.' : ''}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -138,8 +145,9 @@ function LegalTextCard(props: { text: LegalTextRow; canEdit: boolean; busy: bool
                 ? `Rascunho da versão ${t.draft.version}, escrito ${byWhom(t.draft.created_by_email, t.draft.created_at)}`
                 : 'Versão nova (comece pelo texto aprovado)'}
             </p>
-            <Textarea aria-label={`Texto: ${label}`} value={body} rows={5} maxLength={TEXT_MAX} onChange={(e) => setBody(e.target.value)} />
-            {!fieldsOk ? <p className="text-xs text-destructive">O rodapé do relatório precisa dos campos [mês] e [versão].</p> : null}
+            <Textarea aria-label={`Texto: ${label}`} value={body} rows={TEXT_MAX > 3000 ? 16 : 5} maxLength={TEXT_MAX} onChange={(e) => setBody(e.target.value)} />
+            {!fieldsOk ? <p className="text-xs text-destructive">O texto precisa dos campos {fields.join(' e ')}.</p> : null}
+            {incomplete ? <p className="text-xs text-destructive">Complete os campos [preencher: ...] antes de aprovar.</p> : null}
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
@@ -157,12 +165,18 @@ function LegalTextCard(props: { text: LegalTextRow; canEdit: boolean; busy: bool
               {t.draft ? (
                 <ConfirmDialog
                   trigger={
-                    <Button size="sm" disabled={busy || body.trim() !== t.draft.body.trim()}>
+                    <Button size="sm" disabled={busy || incomplete || body.trim() !== t.draft.body.trim()}>
                       Aprovar a versão {t.draft.version}
                     </Button>
                   }
                   title={`Aprovar a versão ${t.draft.version} de "${label}"?`}
-                  description="Os próximos rascunhos de relatório usam esta versão. A versão aprovada antes fica arquivada, e um relatório aberto com ela precisa ser refeito antes da aprovação."
+                  description={
+                    t.key === 'termos_uso' || t.key === 'politica_privacidade'
+                      ? 'A versão aprovada antes fica arquivada. Os clientes do app precisam aceitar esta versão antes de ver os números.'
+                      : t.key === 'email_mensal'
+                        ? 'Os próximos avisos do mês usam esta versão. A versão aprovada antes fica arquivada.'
+                        : 'Os próximos rascunhos de relatório usam esta versão. A versão aprovada antes fica arquivada, e um relatório aberto com ela precisa ser refeito antes da aprovação.'
+                  }
                   confirmLabel="Aprovar"
                   onConfirm={() =>
                     void act(async () => {

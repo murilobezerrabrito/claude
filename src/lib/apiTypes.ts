@@ -403,6 +403,8 @@ export interface ClientAccess {
     last_sign_in_at: string | null
     /** Senha provisória (ainda não trocou), pendente (trocou e não cadastrou o autenticador) ou ativo. */
     state: 'senha_provisoria' | 'pendente' | 'ativo'
+    /** Quando aceitou a versão em vigor dos termos e da política (nulo enquanto falta o aceite, D-078). */
+    terms_accepted_at: string | null
   }[]
 }
 

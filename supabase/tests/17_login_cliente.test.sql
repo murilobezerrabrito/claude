@@ -37,6 +37,18 @@ insert into public.households (id, code, name, channel, owner_id, profile_id, we
 insert into public.user_roles (user_id, household_id, role) values
   (:'G', null, 'gestao'), (:'R1', null, 'responsavel'), (:'R2', null, 'responsavel'), (:'P', null, 'compliance'), (:'KB', :'HB', 'cliente_ai');
 
+-- Termos de uso e política aprovados e aceitos pelos clientes do teste (D-078; o fluxo do aceite está no teste 18).
+update public.legal_texts set status = 'aprovado', approved_by = :'P', approved_at = now()
+ where key in ('termos_uso', 'politica_privacidade') and status = 'rascunho'
+   and not exists (select 1 from public.legal_texts a where a.key = legal_texts.key and a.status = 'aprovado');
+insert into public.terms_acceptances (household_id, user_id, legal_text_id, key, version)
+select ur.household_id, ur.user_id, t.id, t.key, t.version
+  from public.user_roles ur cross join public.legal_texts t
+ where ur.role = 'cliente_ai' and ur.user_id in (:'KB') and t.status = 'aprovado' and t.key in ('termos_uso', 'politica_privacidade')
+on conflict (user_id, legal_text_id) do nothing;
+insert into public.terms_acceptances (household_id, user_id, legal_text_id, key, version)
+select :'HA', :'K1', t.id, t.key, t.version from public.legal_texts t where t.status = 'aprovado' and t.key in ('termos_uso', 'politica_privacidade');
+
 -- Quem cria o login ---------------------------------------------------------------------------------------------------
 
 set local role authenticated;

@@ -8,7 +8,6 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Cma, HouseholdData, Profile } from '../src/engine/index.ts'
 import { parseSgs } from '../src/market/sgs.ts'
-import { APP_FOOTER, BRIDGE_NOTE, FIRST_REPORT_NOTE, FULL_DISCLAIMER, REPORT_FOOTER_TEMPLATE, SUITABILITY_NOTICE } from '../src/report/texts.ts'
 import type { HouseholdMonths } from '../src/report/types.ts'
 
 const root = new URL('..', import.meta.url)
@@ -230,18 +229,7 @@ export function buildSeedSql(): string {
   out.push('', '-- Clientes AI e as suas famílias')
   for (const u of USERS) if ('household' in u) out.push(roleSql(u))
 
-  out.push('', '-- Textos legais do SPEC, em rascunho até a compliance aprovar')
-  const texts: [string, string][] = [
-    ['rodape_relatorio', REPORT_FOOTER_TEMPLATE],
-    ['rodape_app', APP_FOOTER],
-    ['nota_ponte', BRIDGE_NOTE],
-    ['primeiro_relatorio', FIRST_REPORT_NOTE],
-    ['aviso_completo', FULL_DISCLAIMER],
-    ['perfil_acima_suitability', SUITABILITY_NOTICE],
-  ]
-  for (const [key, body] of texts) {
-    out.push(`insert into public.legal_texts (id, key, version, body, status) values (${q(seedUuid(`text:${key}`))}, ${q(key)}, 1, ${q(body)}, 'rascunho');`)
-  }
+  // Os textos legais do SPEC nascem em rascunho na migração 20261214000100_termos.sql (também na nuvem, sem este seed).
 
   // Valores como o Banco Central publica: dólar de venda em reais (série 1) e IPCA do mês em % (série 433, no dia 1).
   out.push('', '-- Séries de mercado fictícias para a importação de exemplo (a rotina do Banco Central vem na etapa 3)')

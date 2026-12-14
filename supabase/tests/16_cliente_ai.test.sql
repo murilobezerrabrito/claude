@@ -77,6 +77,15 @@ on conflict (series_code, date) do update set value = excluded.value;
 update public.legal_texts set status = 'aprovado', approved_by = :'P', approved_at = now()
  where key in ('rodape_app', 'aviso_completo') and status = 'rascunho'
    and not exists (select 1 from public.legal_texts a where a.key = legal_texts.key and a.status = 'aprovado');
+-- Termos de uso e política aprovados e aceitos pelos clientes do teste (D-078; o fluxo do aceite está no teste 18).
+update public.legal_texts set status = 'aprovado', approved_by = :'P', approved_at = now()
+ where key in ('termos_uso', 'politica_privacidade') and status = 'rascunho'
+   and not exists (select 1 from public.legal_texts a where a.key = legal_texts.key and a.status = 'aprovado');
+insert into public.terms_acceptances (household_id, user_id, legal_text_id, key, version)
+select ur.household_id, ur.user_id, t.id, t.key, t.version
+  from public.user_roles ur cross join public.legal_texts t
+ where ur.role = 'cliente_ai' and ur.user_id in (:'KA', :'KB', :'KE', :'K2', :'KN') and t.status = 'aprovado' and t.key in ('termos_uso', 'politica_privacidade')
+on conflict (user_id, legal_text_id) do nothing;
 -- Um rascunho novo do rodapé do app, que o cliente não pode receber.
 insert into public.legal_texts (key, version, body) values ('rodape_app', 99, 'Rascunho do teste, ainda não aprovado.');
 

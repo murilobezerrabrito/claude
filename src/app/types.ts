@@ -46,6 +46,15 @@ export interface LegalText {
   body: string
 }
 
+/** O que o cliente aceita antes dos números (`client_terms`, D-078): as versões aprovadas ainda sem aceite da conta. */
+export interface ClientTerms {
+  /** Há versão aprovada dos termos de uso e da política de privacidade. */
+  ready: boolean
+  /** Primeiro aceite da conta (sem nenhum antes); senão, é versão nova. */
+  first: boolean
+  pending: { id: string; key: 'termos_uso' | 'politica_privacidade'; version: number; body: string }[]
+}
+
 /** O que `client_month` devolve: o mês fechado mais recente da família de quem entrou (ref_date nulo se não há). */
 export interface ClientMonthInputs {
   schema: 1
@@ -72,7 +81,8 @@ export interface ClientMonthView {
   history: ClientHistoryMonth[]
   /** Intermediário do cadastro (o app é material do assessor, D-071). */
   intermediary: string | null
-  legal: { rodape_app: LegalText; aviso_completo: LegalText }
+  /** Termos de uso e política de privacidade aprovados (D-078): ausentes no exemplo sem banco. */
+  legal: { rodape_app: LegalText; aviso_completo: LegalText; termos_uso?: LegalText; politica_privacidade?: LegalText }
   scenarios: SavedScenario[]
   requests: PlanRequest[]
 }

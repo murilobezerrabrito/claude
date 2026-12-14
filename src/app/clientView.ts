@@ -67,7 +67,12 @@ export function buildClientView(inputs: ClientMonthInputs, opts: { example?: boo
     ipca: inputs.ipca,
     history: clientHistory(inputs),
     intermediary: inputs.household.intermediary,
-    legal: { rodape_app: legalText(inputs, 'rodape_app'), aviso_completo: reportTexts.aviso_completo },
+    legal: {
+      rodape_app: legalText(inputs, 'rodape_app'),
+      aviso_completo: reportTexts.aviso_completo,
+      ...(inputs.legal.termos_uso ? { termos_uso: inputs.legal.termos_uso } : {}),
+      ...(inputs.legal.politica_privacidade ? { politica_privacidade: inputs.legal.politica_privacidade } : {}),
+    },
     scenarios: inputs.scenarios,
     requests: inputs.requests,
   }

@@ -11,6 +11,7 @@ import { useTheme, type ThemeChoice } from '../lib/theme.ts'
 import { Alert } from '../ui/alert.tsx'
 import { Button } from '../ui/button.tsx'
 import { ClientActionsContext, exampleActions, serverActions, type ClientActions } from './actions.ts'
+import { AppApiError, rpc } from './api.ts'
 import { useClientAuth } from './auth/useClientAuth.ts'
 import { ClientViewContext, loadClientView, loadExampleView } from './data.ts'
 import { ComoCalculamos } from './screens/ComoCalculamos.tsx'
@@ -19,8 +20,9 @@ import { ESe } from './screens/ESe.tsx'
 import { Historico } from './screens/Historico.tsx'
 import { Patrimonio } from './screens/Patrimonio.tsx'
 import { Plano } from './screens/Plano.tsx'
+import { Termos, TermosIndisponiveis } from './screens/Termos.tsx'
 import { VisaoGeral } from './screens/VisaoGeral.tsx'
-import type { ClientMonthView } from './types.ts'
+import type { ClientMonthView, ClientTerms } from './types.ts'
 import { useWhatIf, WhatIfContext } from './useWhatIf.ts'
 
 const NEXT_THEME: Record<ThemeChoice, ThemeChoice> = {
@@ -72,7 +74,51 @@ function ClientApp({ theme }: { theme: Theme }) {
   return <SignedIn key={auth.stage.user.id} theme={theme} onSignOut={() => void auth.signOut()} />
 }
 
+/** Antes dos números: os termos de uso e a política de privacidade aprovados que a conta ainda não aceitou (D-078). */
+type TermsGate =
+  | { kind: 'carregando' }
+  | { kind: 'indisponivel' }
+  | { kind: 'aceitar'; terms: ClientTerms; notice?: string }
+  | { kind: 'liberado' }
+  | { kind: 'erro'; message: string }
+
 function SignedIn({ theme, onSignOut }: { theme: Theme; onSignOut: () => void }) {
+  const [gate, setGate] = useState<TermsGate>({ kind: 'carregando' })
+  const [reload, setReload] = useState<{ notice?: string }>({})
+  useEffect(() => {
+    let cancelled = false
+    rpc<ClientTerms>('client_terms')
+      .then((terms) => {
+        if (cancelled) return
+        if (!terms.ready) setGate({ kind: 'indisponivel' })
+        else if (terms.pending.length > 0) setGate({ kind: 'aceitar', terms, notice: reload.notice })
+        else setGate({ kind: 'liberado' })
+      })
+      .catch((e: unknown) => !cancelled && setGate({ kind: 'erro', message: errorMessage(e) }))
+    return () => {
+      cancelled = true
+    }
+  }, [reload])
+  const accept = async (ids: string[]) => {
+    try {
+      await rpc('accept_client_terms', { p_ids: ids })
+      setGate({ kind: 'liberado' })
+    } catch (e) {
+      // A compliance aprovou outra versão enquanto o cliente lia: mostra a versão nova.
+      if (e instanceof AppApiError && e.hint === 'termos_mudaram') setReload({ notice: e.message })
+      else throw e
+    }
+  }
+  if (gate.kind === 'indisponivel') return <TermosIndisponiveis onSignOut={onSignOut} />
+  if (gate.kind === 'aceitar') {
+    return <Termos key={gate.terms.pending.map((p) => p.id).join()} terms={gate.terms} notice={gate.notice} onAccept={accept} onSignOut={onSignOut} />
+  }
+  if (gate.kind === 'liberado') return <ClientMonth theme={theme} onSignOut={onSignOut} />
+  const state: ViewState = gate.kind === 'erro' ? gate : { kind: 'carregando' }
+  return <Screens basename="/app" state={state} theme={theme} actions={serverActions} onSignOut={onSignOut} />
+}
+
+function ClientMonth({ theme, onSignOut }: { theme: Theme; onSignOut: () => void }) {
   const [state, setState] = useState<ViewState>({ kind: 'carregando' })
   useEffect(() => {
     let cancelled = false

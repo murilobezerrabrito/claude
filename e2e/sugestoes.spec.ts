@@ -26,6 +26,9 @@ test('o cliente sugere uma mudança no plano e o responsável confirma no consol
   // O cliente (conta nova, ligada só a esta família) sugere.
   const client = await signIn(local, `e2e.cliente.${tag.toLowerCase()}@exemplo.invalid`, 'cliente_ai', 'e2e', code)
   const text = 'A faculdade da Laura começa um ano antes, em 2029.'
+  // Antes, aceita os termos de uso e a política de privacidade (aprovados no `db:import -- exemplo`, D-078).
+  const terms = (await call(local, '/rest/v1/rpc/client_terms', { token: client, body: {} })) as { pending: { id: string }[] }
+  await call(local, '/rest/v1/rpc/accept_client_terms', { token: client, body: { p_ids: terms.pending.map((p) => p.id) } })
   await call(local, '/rest/v1/rpc/suggest_plan_change', { token: client, body: { p_text: text } })
 
   // O responsável entra no console e responde na página da família.

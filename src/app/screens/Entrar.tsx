@@ -9,7 +9,7 @@ import { Input } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import type { ClientAuth } from '../auth/useClientAuth.ts'
 
-function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-svh flex-col bg-sidebar px-6 py-10 text-sidebar-foreground">
       <div className="mx-auto w-full max-w-sm flex-1">

@@ -1,11 +1,13 @@
 // Como calculamos (SPEC, "6. Como calculamos"): a simulação em linguagem simples, o que significa a chance, o retorno que
 // o plano precisa, as premissas em vigor, as limitações, as duas frases do canal (carteira atual rebalanceada uma vez
-// por ano; o custo considerado) e o aviso legal completo aprovado pela compliance.
+// por ano; o custo considerado), o aviso legal completo aprovado pela compliance e, para reler, os termos de uso e a
+// política de privacidade aceitos (D-078).
 
 import { formatFrequency, formatPercent, formatProbability } from '../../lib/format.ts'
 import { methodologyParagraphs } from '../../report/texts.ts'
 import { useClientView } from '../data.ts'
 import { ScreenTitle, Section } from '../parts.tsx'
+import { TERMS_TITLE } from '../terms.ts'
 
 export function ComoCalculamos() {
   const view = useClientView()
@@ -70,6 +72,21 @@ export function ComoCalculamos() {
           {view.legal.aviso_completo.body}
         </p>
       </Section>
+      {view.legal.termos_uso || view.legal.politica_privacidade ? (
+        <Section title="Termos e privacidade">
+          {(['termos_uso', 'politica_privacidade'] as const).map((key) => {
+            const text = view.legal[key]
+            return text ? (
+              <details key={key} className="mb-2 text-sm" data-testid={`como-${key}`}>
+                <summary className="cursor-pointer font-medium">
+                  {TERMS_TITLE[key]} <span className="font-normal text-muted-foreground">(versão {text.version})</span>
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{text.body}</p>
+              </details>
+            ) : null
+          })}
+        </Section>
+      ) : null}
     </>
   )
 }
