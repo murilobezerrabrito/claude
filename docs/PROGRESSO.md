@@ -7,9 +7,9 @@
 - **Fase 1 (relatório de exemplo, sem servidor):** iniciada em 04/10/2026 e **concluída** em 05/10/2026: Murilo aprovou o PDF de out/2026, com as cores da AWARE (azul-escuro e branco), e confirmou em 06/10/2026 a aprovação do Alex.
 - **Fase 2 (ciclo mensal interno, com dados reais): em andamento** desde 05/10/2026. Etapa 1 (Supabase local, acesso por linha, segundo fator e pgTAP) concluída. Etapa 2 (importação, conferência, mapeamento de ativos e fechamento do mês) concluída em 06/10/2026, menos a leitura de XLSX, que espera a rede (D-056). Etapa 3 concluída em 30/10/2026: parte 3a (console com login, Mês e Mapeamento) aprovada por Murilo no ponto de parada A; parte 3b (rodada oficial em lote numa Edge Function e famílias com a chance) pronta em 10/10/2026, abaixo do limite do ponto de parada B (1,5 s por chamada) no servidor local; parte 3c (cadastro da família e editor do plano com versões) pronta em 10/10/2026; parte 3d (séries do Banco Central: função de busca, página Mercado e aviso de série atrasada) pronta em 30/10/2026, com respostas gravadas no formato do SGS (a chamada real espera a rede). Etapa 4 (relatórios no banco) concluída em 20/11/2026: o relatório de out/2026 da Andrade feito pelo fluxo do banco foi aprovado por Murilo no ponto de parada D, com os mesmos números do relatório da Fase 1.
 - **Fase 3 (app dos clientes AI): etapas 3a a 3e feitas** em 21/11/2026, no ambiente local, com o portão da fase cumprido aqui (tela inicial em 375 px e no tema escuro; "E se?" em até ~0,36 s com a CPU 6x mais lenta; teste de vazamento do papel cliente_ai; uso de ponta a ponta com contas fictícias). Decisões D-072 a D-076 confirmadas por Murilo (a D-074, convite por e-mail, foi trocada pela D-076, login criado pelo responsável); falta, como na Fase 2, o que depende da nuvem e de dados reais (D-071).
-- **Fase 4 (piloto): etapa 4a em andamento** desde 14/12/2026, só no ambiente local (Murilo: "pode começar"). Feitos: termos de uso e política de privacidade com aceite no app (D-078) e o aviso mensal por e-mail sem valores (D-079). Faltam a configuração de publicação (cabeçalhos de segurança e build de produção), os roteiros do teste de invasão e do fechamento do mês e o roteiro de implantação; depois, o ponto de parada para Murilo revisar textos, e-mail e roteiros. Nada foi criado na nuvem.
+- **Fase 4 (piloto): etapa 4a feita no ambiente local** em 14/12/2026 (Murilo: "pode começar"): termos de uso e política com aceite no app (D-078), aviso mensal por e-mail sem valores (D-079), cabeçalhos de segurança e rotas da publicação (D-080) e os roteiros de implantação, do teste de invasão e do fechamento do mês. Ponto de parada: Murilo revisa os textos, o e-mail e os roteiros. A revisão encontrou o que o console ainda não tem e o SPEC pede para operar de verdade: premissas e perfis (comitê), usuários internos e os pedidos do titular pela LGPD. Nada foi criado na nuvem.
 - **Branch:** `claude/bold-pascal-rd6kif`, hoje o branch principal do repositório (D-002, D-026, D-028 e D-045). Não há pull request aberto.
-- **Próximo passo:** Murilo confirmou em 22/11/2026 a D-073 e a D-075 e trocou o convite por e-mail pelo login criado pelo responsável (D-076, feita no mesmo dia). Em 14/12/2026, Murilo pediu os usos possíveis do Liqn: ficaram registrados na D-077, com a primeira proposta ao comitê em `docs/PROPOSTA-CHOQUES.md` (quedas americanas desde 2007 em reais acima do IPCA; a tabela de choques e as premissas não mudaram). Seguem pendentes os itens da D-070 que vieram da revisão de código. A Fase 4 (piloto) pede antes o projeto na nuvem, o teste de invasão independente e os textos aprovados pela compliance de verdade; nada disso começa sem a autorização de Murilo.
+- **Próximo passo:** ponto de parada da etapa 4a. Murilo revisa os rascunhos dos termos, da política e do e-mail mensal (a compliance e o jurídico completam os campos `[preencher: ...]`) e os três roteiros (`docs/IMPLANTACAO.md`, `docs/CHECKLIST-PENTEST.md` e `docs/CHECKLIST-FECHAMENTO.md`), e decide se as quatro lacunas do console (premissas, perfis, usuários e pedidos do titular) entram antes da nuvem. Seguem com Murilo: o plano do Supabase (D-042), a hospedagem e o domínio (D-080), o provedor de e-mail (D-079), a empresa do teste de invasão, os itens da D-070 e os modelos de e-mail sem uso em `supabase/templates/`.
 - **Pendente da Fase 2:** com as quatro etapas da Fase 2 feitas no ambiente local, o portão da fase pede o que só existe fora dele: o projeto na nuvem (região São Paulo, só com autorização de Murilo, e antes a escolha do plano do Supabase, D-042), uma família CADM real anonimizada importada, conferida e com relatório aprovado, os textos legais aprovados pela compliance de verdade e a rodada de todas as famílias CADM em menos de 20 minutos. Murilo também confirma os itens da D-070 que vieram da revisão de código. XLSX e a chamada real ao Banco Central esperam a rede (D-044, D-056; em 30/10/2026 o proxy do ambiente ainda recusava os dois endereços). O tempo por chamada da rodada e o agendamento diário das séries ficam para a etapa da nuvem.
 
 ### Comandos de teste
@@ -18,7 +18,7 @@
 npm install
 npm run typecheck     # tsc -b: motor (só ES2023), interface, testes e scripts
 npm run lint          # ESLint; barra imports externos e imports sem .ts no motor
-npm test              # Vitest: 407 testes, incluindo T01 a T20, textos, números congelados, o PDF do relatório, o relatório montado das rodadas, os cenários, o seed, a importação, a rodada por partes, o console, o esquema do plano e as séries do Banco Central, com as paridades (~30 s)
+npm test              # Vitest: 412 testes, incluindo T01 a T20, textos, números congelados, o PDF do relatório, o relatório montado das rodadas, os cenários, o seed, a importação, a rodada por partes, o console, o esquema do plano e as séries do Banco Central, com as paridades (~30 s)
 npm run test:engine   # só o motor
 npm run reference     # Família Andrade com 50.000 trajetórias contra reference/resultados_referencia.json (~6 a 12 s)
 npm run report:snapshot  # regrava src/data/relatorios/andrade-2026-10.json (relatório de exemplo, ~11 s)
@@ -68,8 +68,24 @@ Plano apresentado em 14/12/2026 e etapa 4a autorizada por Murilo ("pode começar
 - **Função** `month-notice` e `_shared/email.ts`: preenche `[mês]` e `[link]`, envia um e-mail por cliente e grava cada resultado; provedor `resend` ou `mailpit` pela configuração do servidor.
 - **Console:** cartão "Aviso aos clientes do app" na página Mês. **Local:** `[edge_runtime.secrets]` do `config.toml` aponta para o Mailpit; a integração contínua volta a subir o Mailpit.
 - **Testes:** pgTAP `19_aviso_mensal.test.sql` (31); e2e `aviso.spec.ts` (o e-mail chega ao Mailpit com o mês e o endereço do app, sem valores).
-- **Contagens:** `npm test` 407; pgTAP 757; e2e 14.
+- **Contagens:** `npm test` 412 (com os cabeçalhos); pgTAP 757; e2e 14.
 - **Ambiente:** liberado `pkg-containers.githubusercontent.com`, para baixar do ghcr.io as imagens do Supabase local (o Docker Hub limitava os downloads).
+
+### Publicação (14/12/2026, D-080)
+- `src/deploy/securityHeaders.ts`: a política de conteúdo e os outros cabeçalhos; o build grava `dist/_headers` e `dist/_redirects`; a prévia aplica os mesmos cabeçalhos. Teste unitário (5).
+- `E2E_PREVIEW=1 npm run test:e2e` roda os testes no navegador contra o build de produção; a integração contínua passou a usar esse modo. Os 14 passam, sem violação da política no navegador.
+
+### Roteiros (14/12/2026)
+- `docs/IMPLANTACAO.md` (Fase 4b: projeto em São Paulo, migrações sem o seed, login, segredos, funções, agendamento das séries, backups, publicação, primeiros usuários, teste com contas fictícias).
+- `docs/CHECKLIST-PENTEST.md` (escopo e pontos de atenção para a empresa do teste de invasão).
+- `docs/CHECKLIST-FECHAMENTO.md` (o mês do piloto, passo a passo).
+
+### O que falta no console para operar de verdade (achado na revisão dos roteiros)
+O SPEC pede e o console ainda não tem; hoje só existem pelo seed de exemplo ou por SQL:
+1. **Premissas (comitê):** editor de versões, validação da matriz, rascunho → aprovada → vigente, recálculo das famílias. Sem uma versão vigente, nada roda na nuvem.
+2. **Perfis de alocação (comitê):** pesos-alvo por perfil. Sem perfis, não dá para cadastrar família.
+3. **Usuários internos e convites (comitê):** criar usuário, dar e tirar papel, desbloquear pelo console.
+4. **LGPD, pedidos do titular:** exportar e excluir os dados a pedido, com o pedido registrado.
 
 ## Fase 3: o que foi feito
 
