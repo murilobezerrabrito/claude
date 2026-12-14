@@ -47,8 +47,10 @@ jobs:
         run: npm run db:import -- exemplo
       - name: Navegador para os testes do console
         run: npx playwright install --with-deps chromium
-      - name: Console de ponta a ponta (Playwright)
+      - name: Console e app de ponta a ponta no build de produção, com os cabeçalhos de segurança (Playwright)
         run: npm run test:e2e
+        env:
+          E2E_PREVIEW: 1
       - name: Parar o Supabase
         if: always()
         run: npx supabase stop --no-backup
