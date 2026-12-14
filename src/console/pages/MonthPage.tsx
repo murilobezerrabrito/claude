@@ -21,6 +21,7 @@ import { ConfirmDialog } from '../../ui/dialog.tsx'
 import { Label } from '../../ui/label.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table.tsx'
 import { ImportCard } from './ImportCard.tsx'
+import { MonthNoticeCard } from './MonthNotice.tsx'
 
 function returnText(f: MonthOverviewFamily): string {
   const c = f.checks
@@ -230,6 +231,8 @@ export function MonthPage() {
             </Table>
           </CardContent>
         </Card>
+
+        {families.some((f) => f.channel === 'ai') ? <MonthNoticeCard month={month} refDate={refDate} version={version} /> : null}
 
         {overview && overview.batches.length > 0 ? (
           <Card>

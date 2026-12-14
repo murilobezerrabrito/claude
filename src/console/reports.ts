@@ -213,6 +213,8 @@ const AUDIT_ACTIONS: Record<string, string> = {
   ler_entradas_da_rodada: 'Leu as entradas da rodada',
   ler_entradas_do_relatorio: 'Leu as entradas do relatório',
   cliente_aceitou_termos: 'Cliente aceitou os termos de uso e a política de privacidade',
+  avisar_cliente_mes: 'Aviso do mês enviado ao cliente do app',
+  aviso_cliente_falhou: 'Aviso do mês ao cliente do app falhou',
   ler_familia: 'Abriu a família',
   ler_plano: 'Leu o plano',
   ler_relatorio: 'Abriu o relatório',

@@ -395,8 +395,13 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# Só valores locais, que não são segredo: o aviso mensal sai pelo Mailpit do ambiente local (D-079). Na nuvem, os
+# valores de verdade (provedor, chave, remetente e endereço do app) vão nos segredos das funções (docs/IMPLANTACAO.md).
+[edge_runtime.secrets]
+EMAIL_PROVIDER = "mailpit"
+MAILPIT_URL = "http://supabase_inbucket_aware-objective:8025/api/v1/send"
+EMAIL_FROM = "AWARE Investments <avisos@aware.invalid>"
+APP_URL = "http://127.0.0.1:5173/app/"
 
 [analytics]
 enabled = false

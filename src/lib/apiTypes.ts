@@ -391,6 +391,22 @@ export interface PlanChangeRequests {
 }
 
 /** Resposta de `client_access_of`: a conta do cliente AI da família (o titular) e se quem pede cuida do acesso. */
+/** Aviso mensal aos clientes do app (month_notice_overview, D-079). */
+export interface MonthNoticeOverview {
+  can_send: boolean
+  text_approved: boolean
+  pending: number
+  sent: number
+  failed: number
+}
+
+/** Resposta da função month-notice. */
+export interface MonthNoticeResult {
+  enviados: number
+  falharam: number
+  ja_enviados: number
+}
+
 export interface ClientAccess {
   can_manage: boolean
   clients: {
