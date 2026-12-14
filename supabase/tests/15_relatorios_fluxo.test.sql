@@ -80,7 +80,7 @@ select body as aviso_corpo from public.legal_texts where key = 'aviso_completo' 
 
 set local role authenticated;
 select pg_temp.entrar(:'G1');
-select is((select count(*)::integer from jsonb_array_elements(public.legal_texts_overview())), 6, 'a equipe interna vê os seis textos legais');
+select is((select count(*)::integer from jsonb_array_elements(public.legal_texts_overview())), 9, 'a equipe interna vê os nove textos legais');
 select throws_ok($$ select public.save_legal_text('nota_ponte', 'Nota da ponte escrita pela gestão.') $$, '42501', null,
   'a gestão não escreve textos legais');
 select pg_temp.entrar(:'B');

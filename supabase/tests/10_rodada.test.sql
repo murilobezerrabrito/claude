@@ -30,6 +30,14 @@ insert into public.households (id, code, name, channel, owner_id, profile_id, we
 insert into public.user_roles (user_id, household_id, role, can_see_amounts) values
   (:'G', null, 'gestao', true), (:'C', null, 'comite', true), (:'K', :'HK', 'cliente_ai', true), (:'P', null, 'compliance', false);
 insert into public.plan_versions (household_id, version, snapshot, base_month) values (:'H', 1, '{"people": []}', '2026-08-01');
+-- Termos de uso e política aprovados e aceitos pelo cliente do teste (D-078; o fluxo do aceite está no teste 18).
+update public.legal_texts set status = 'aprovado', approved_by = :'P', approved_at = now()
+ where key in ('termos_uso', 'politica_privacidade') and status = 'rascunho'
+   and not exists (select 1 from public.legal_texts a where a.key = legal_texts.key and a.status = 'aprovado');
+insert into public.terms_acceptances (household_id, user_id, legal_text_id, key, version)
+select :'HK', :'K', t.id, t.key, t.version from public.legal_texts t
+ where t.status = 'aprovado' and t.key in ('termos_uso', 'politica_privacidade')
+on conflict (user_id, legal_text_id) do nothing;
 
 -- Premissas vigentes de teste (a do seed sai de vigor dentro do teste).
 update public.cma_versions set status = 'arquivada' where status = 'vigente';
