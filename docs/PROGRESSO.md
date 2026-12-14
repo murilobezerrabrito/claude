@@ -28,7 +28,7 @@ npm run app:example   # regrava src/data/app/andrade-2026-10.json (o mês da And
 
 # Banco local (Fase 2; precisa do Docker ligado)
 npm run db:start      # Supabase local com as migrações e o seed fictício (nesta sessão na nuvem: SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io, D-044)
-npm run db:test       # testes pgTAP (757)
+npm run db:test       # testes pgTAP (764)
 npx supabase functions serve   # funções do servidor (official-run, market-sync e report), num terminal à parte, quando o db:start exclui o edge-runtime
 npm run db:import -- exemplo   # importação de exemplo de ponta a ponta, com login e segundo fator: setembro rodado e fechado, outubro rodado, a Andrade conferida contra src/report e o rascunho do relatório de out/2026 (com os três cenários) conferido contra o da Fase 1, e o app do cliente AI da Barbosa pelo banco (mês fechado montado no aparelho, "E se?" igual à rodada oficial, cenário salvo e sugestão confirmada)
 npm run db:import             # lista os comandos: previa, pl, conferir, fila, mapear, situacao, rodar, fechar
@@ -67,8 +67,9 @@ Plano apresentado em 14/12/2026 e etapa 4a autorizada por Murilo ("pode começar
 - **Banco** (`20261214000200_aviso_mensal.sql`): `client_notices` com acesso por linha; `month_notice_overview` (equipe interna), `month_notice_targets` (gestão, com o texto aprovado e quem falta avisar) e `record_month_notice` (só a chave do servidor, em nome da gestão, com auditoria).
 - **Função** `month-notice` e `_shared/email.ts`: preenche `[mês]` e `[link]`, envia um e-mail por cliente e grava cada resultado; provedor `resend` ou `mailpit` pela configuração do servidor.
 - **Console:** cartão "Aviso aos clientes do app" na página Mês. **Local:** `[edge_runtime.secrets]` do `config.toml` aponta para o Mailpit; a integração contínua volta a subir o Mailpit.
-- **Testes:** pgTAP `19_aviso_mensal.test.sql` (31); e2e `aviso.spec.ts` (o e-mail chega ao Mailpit com o mês e o endereço do app, sem valores).
-- **Contagens:** `npm test` 412 (com os cabeçalhos); pgTAP 757; e2e 14.
+- **Testes:** pgTAP `19_aviso_mensal.test.sql` (38); e2e `aviso.spec.ts` (o e-mail chega ao Mailpit com o mês e o endereço do app, sem valores).
+- **Contagens:** `npm test` 412 (com os cabeçalhos); pgTAP 764; e2e 14.
+- **Revisão de código** (14/12/2026, sobre a etapa 4a): o aviso agora reserva cada cliente antes de enviar (nada de e-mail em dobro com dois pedidos ao mesmo tempo, e uma falha ao gravar não para os outros envios); o cartão do aviso aparece só para gestão, comitê e compliance; o aceite grava só as versões conferidas; uma versão nova dos termos durante o uso leva o cliente de volta à tela de aceite.
 - **Ambiente:** liberado `pkg-containers.githubusercontent.com`, para baixar do ghcr.io as imagens do Supabase local (o Docker Hub limitava os downloads).
 
 ### Publicação (14/12/2026, D-080)

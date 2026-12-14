@@ -11,7 +11,7 @@ import { useTheme, type ThemeChoice } from '../lib/theme.ts'
 import { Alert } from '../ui/alert.tsx'
 import { Button } from '../ui/button.tsx'
 import { ClientActionsContext, exampleActions, serverActions, type ClientActions } from './actions.ts'
-import { AppApiError, rpc } from './api.ts'
+import { AppApiError, rpc, TERMS_PENDING_EVENT } from './api.ts'
 import { useClientAuth } from './auth/useClientAuth.ts'
 import { ClientViewContext, loadClientView, loadExampleView } from './data.ts'
 import { ComoCalculamos } from './screens/ComoCalculamos.tsx'
@@ -99,6 +99,11 @@ function SignedIn({ theme, onSignOut }: { theme: Theme; onSignOut: () => void })
       cancelled = true
     }
   }, [reload])
+  useEffect(() => {
+    const recheck = () => setReload({})
+    window.addEventListener(TERMS_PENDING_EVENT, recheck)
+    return () => window.removeEventListener(TERMS_PENDING_EVENT, recheck)
+  }, [])
   const accept = async (ids: string[]) => {
     try {
       await rpc('accept_client_terms', { p_ids: ids })

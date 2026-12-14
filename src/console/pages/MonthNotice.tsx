@@ -36,7 +36,8 @@ export function MonthNoticeCard({ month, refDate, version }: { month: string; re
     setMessage(null)
     try {
       const r = await callFunction<MonthNoticeResult>('month-notice', { ref_date: refDate })
-      const done = `${plural(r.enviados, 'cliente avisado', 'clientes avisados')}.`
+      const other = r.em_outro_pedido > 0 ? ` ${plural(r.em_outro_pedido, 'aviso estava', 'avisos estavam')} saindo por outro pedido.` : ''
+      const done = `${plural(r.enviados, 'cliente avisado', 'clientes avisados')}.${other}`
       if (r.falharam > 0) setFailure(`${done} ${plural(r.falharam, 'aviso falhou', 'avisos falharam')}; peça de novo daqui a pouco.`)
       else setMessage(r.enviados === 0 ? 'Nenhum cliente a avisar.' : done)
     } catch (e) {
@@ -82,6 +83,7 @@ export function MonthNoticeCard({ month, refDate, version }: { month: string; re
         {overview ? (
           <p className="text-sm text-muted-foreground" data-testid="aviso-situacao">
             {pending} a avisar · {overview.sent} {overview.sent === 1 ? 'avisado' : 'avisados'}
+            {overview.sending > 0 ? ` · ${overview.sending} saindo agora` : ''}
             {overview.failed > 0 ? ` · ${overview.failed} com falha` : ''}
           </p>
         ) : null}

@@ -232,7 +232,7 @@ export function MonthPage() {
           </CardContent>
         </Card>
 
-        {families.some((f) => f.channel === 'ai') ? <MonthNoticeCard month={month} refDate={refDate} version={version} /> : null}
+        {session.has('gestao', 'comite', 'compliance') && families.some((f) => f.channel === 'ai') ? <MonthNoticeCard month={month} refDate={refDate} version={version} /> : null}
 
         {overview && overview.batches.length > 0 ? (
           <Card>

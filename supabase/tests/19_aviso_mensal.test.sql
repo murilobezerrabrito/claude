@@ -3,7 +3,7 @@
 -- mês (o que falhou pode sair de novo); só a função do servidor grava o resultado, que vai para a auditoria; a equipe
 -- da família lê o registro, ninguém grava direto.
 begin;
-select plan(31);
+select plan(38);
 
 \set G  'ae000000-0000-4000-8000-000000000001'
 \set CM 'ae000000-0000-4000-8000-000000000002'
@@ -60,7 +60,7 @@ select pg_temp.entrar(:'K1');
 select throws_ok(format('select public.month_notice_overview(%L)', :'M'), '42501', null, 'o cliente não vê o aviso do mês');
 select pg_temp.entrar(:'CM');
 select is(public.month_notice_overview(:'M'),
-  '{"can_send": false, "text_approved": false, "pending": 1, "sent": 0, "failed": 0}'::jsonb,
+  '{"can_send": false, "text_approved": false, "pending": 1, "sending": 0, "sent": 0, "failed": 0}'::jsonb,
   'o comitê vê que falta avisar só quem já trocou a senha, de família AI ativa com o mês fechado');
 select throws_ok(format('select public.month_notice_targets(%L)', :'M'), '42501', null, 'mas só a gestão pede o aviso');
 select pg_temp.entrar(:'G');
@@ -84,26 +84,32 @@ select is(public.month_notice_targets(:'M') ->> 'actor', :'G', 'e quem pediu');
 select is((public.month_notice_targets(:'M') ->> 'already_sent')::integer, 0, 'nenhum aviso saiu ainda');
 select is(jsonb_array_length(public.month_notice_targets('2026-10-31') -> 'targets'), 0, 'mês sem fechamento não tem quem avisar');
 
--- Só a função do servidor grava -----------------------------------------------------------------------------------------
+-- Só a função do servidor reserva e grava -------------------------------------------------------------------------------
 
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1', :'T'), '42501', null,
-  'a gestão não grava o envio pelo navegador');
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'G', :'HA', :'M', :'K1', :'T'), '42501', null,
+  'a gestão não reserva o envio pelo navegador');
+select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1'), '42501', null,
+  'nem grava o resultado');
 select throws_ok(format($$insert into public.client_notices (household_id, ref_date, user_id, legal_text_id, status, sent_by)
   values (%L, %L, %L, %L, 'enviado', %L)$$, :'HA', :'M', :'K1', :'T', :'G'), '42501', null, 'nem direto na tabela');
 reset role;
 
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'CM', :'HA', :'M', :'K1', :'T'), '42501', null,
-  'o servidor só grava em nome da gestão');
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HB', :'M', :'K2', :'T'), 'P0001', null,
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'CM', :'HA', :'M', :'K1', :'T'), '42501', null,
+  'o servidor só reserva em nome da gestão');
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'G', :'HB', :'M', :'K2', :'T'), 'P0001', null,
   'nem para quem ainda está com a senha provisória');
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HC', :'M', :'K3', :'T'), 'P0001', null,
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'G', :'HC', :'M', :'K3', :'T'), 'P0001', null,
   'nem para família encerrada');
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HD', :'M', :'K4', :'T'), 'P0001', null,
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'G', :'HD', :'M', :'K4', :'T'), 'P0001', null,
   'nem para mês que não fechou');
-select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1', :'TR'), 'P0001', null,
+select throws_ok(format('select public.reserve_month_notice(%L, %L, %L, %L, %L)', :'G', :'HA', :'M', :'K1', :'TR'), 'P0001', null,
   'nem com outro texto que não o e-mail aprovado');
+select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1'), 'P0001', null,
+  'sem reserva, não há resultado a gravar');
 
-select lives_ok(format($$select public.record_month_notice(%L, %L, %L, %L, %L, false, 'o provedor recusou')$$, :'G', :'HA', :'M', :'K1', :'T'),
+select is(public.reserve_month_notice(:'G', :'HA', :'M', :'K1', :'T'), true, 'o primeiro pedido reserva o cliente');
+select is(public.reserve_month_notice(:'G', :'HA', :'M', :'K1', :'T'), false, 'um segundo pedido ao mesmo tempo não reserva de novo');
+select lives_ok(format($$select public.record_month_notice(%L, %L, %L, %L, false, 'o provedor recusou')$$, :'G', :'HA', :'M', :'K1'),
   'a falha do envio fica gravada');
 select is((select status || ':' || error from public.client_notices where household_id = :'HA' and user_id = :'K1'), 'falhou:o provedor recusou',
   'com o motivo');
@@ -112,15 +118,18 @@ select pg_temp.entrar(:'G');
 select is(jsonb_array_length(public.month_notice_targets(:'M') -> 'targets'), 1, 'quem falhou continua na lista');
 select is((public.month_notice_overview(:'M') ->> 'failed')::integer, 1, 'e o console mostra a falha');
 reset role;
-select lives_ok(format('select public.record_month_notice(%L, %L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1', :'T'),
-  'quem falhou pode ser avisado de novo');
+select is(public.reserve_month_notice(:'G', :'HA', :'M', :'K1', :'T'), true, 'quem falhou pode ser reservado de novo');
+select lives_ok(format('select public.record_month_notice(%L, %L, %L, %L, true)', :'G', :'HA', :'M', :'K1'), 'e avisado');
 select is((select status || ':' || coalesce(error, '-') from public.client_notices where household_id = :'HA' and user_id = :'K1'), 'enviado:-',
-  'e o registro passa a enviado');
-select lives_ok(format($$select public.record_month_notice(%L, %L, %L, %L, %L, false, 'repetido')$$, :'G', :'HA', :'M', :'K1', :'T'),
-  'um segundo resultado para quem já recebeu não dá erro');
-select is((select status from public.client_notices where household_id = :'HA' and user_id = :'K1'), 'enviado', 'e não troca o que saiu');
+  'o registro passa a enviado');
+select is(public.reserve_month_notice(:'G', :'HA', :'M', :'K1', :'T'), false, 'quem recebeu não é reservado de novo');
+select throws_ok(format('select public.record_month_notice(%L, %L, %L, %L, false)', :'G', :'HA', :'M', :'K1'), 'P0001', null,
+  'e o que saiu não troca de resultado');
 select is((select count(*)::integer from public.audit_log where household_id = :'HA' and action in ('avisar_cliente_mes', 'aviso_cliente_falhou')
             and actor_id = :'G' and details ->> 'mes' = :'M'), 2, 'a auditoria registra a falha e o envio, em nome da gestão');
+-- Reserva parada (a função caiu no meio): só é retomada depois de 10 minutos.
+select is(app.month_notice_open('enviando', now() - interval '5 minutes'), false, 'reserva de 5 minutos ainda vale');
+select is(app.month_notice_open('enviando', now() - interval '11 minutes'), true, 'reserva parada há mais de 10 minutos pode ser retomada');
 
 -- Depois do envio --------------------------------------------------------------------------------------------------------
 
@@ -128,7 +137,7 @@ set local role authenticated;
 select pg_temp.entrar(:'G');
 select is(jsonb_array_length(public.month_notice_targets(:'M') -> 'targets'), 0, 'quem recebeu não recebe de novo');
 select is(public.month_notice_overview(:'M'),
-  '{"can_send": true, "text_approved": true, "pending": 0, "sent": 1, "failed": 0}'::jsonb, 'o console mostra o envio');
+  '{"can_send": true, "text_approved": true, "pending": 0, "sending": 0, "sent": 1, "failed": 0}'::jsonb, 'o console mostra o envio');
 select pg_temp.entrar(:'R1');
 select is((select count(*)::integer from public.client_notices), 1, 'o responsável da família lê o registro do aviso');
 select pg_temp.entrar(:'R2');

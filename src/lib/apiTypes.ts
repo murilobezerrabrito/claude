@@ -396,6 +396,7 @@ export interface MonthNoticeOverview {
   can_send: boolean
   text_approved: boolean
   pending: number
+  sending: number
   sent: number
   failed: number
 }
@@ -404,6 +405,7 @@ export interface MonthNoticeOverview {
 export interface MonthNoticeResult {
   enviados: number
   falharam: number
+  em_outro_pedido: number
   ja_enviados: number
 }
 

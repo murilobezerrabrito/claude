@@ -266,8 +266,10 @@ begin
   if (select array_agg(distinct x order by x) from unnest(coalesce(p_ids, '{}')) x) is distinct from v_pending then
     raise exception 'Os termos mudaram enquanto você lia; leia a versão nova.' using errcode = 'P0001', hint = 'termos_mudaram';
   end if;
+  -- Grava exatamente as versões conferidas acima (não as que a compliance aprovar depois) e aceita o pedido repetido.
   insert into public.terms_acceptances (household_id, user_id, legal_text_id, key, version)
-  select v_household, auth.uid(), p.id, p.key, p.version from app.client_terms_pending(auth.uid()) p;
+  select v_household, auth.uid(), t.id, t.key, t.version from public.legal_texts t where t.id = any (v_pending)
+  on conflict (user_id, legal_text_id) do nothing;
   perform app.audit('cliente_aceitou_termos', 'terms_acceptances', null, v_household, jsonb_build_object('versoes', v_versions));
   return jsonb_build_object('accepted', cardinality(v_pending));
 end
